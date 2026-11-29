@@ -120,9 +120,14 @@ cmake --build build
 ./build/RISC-Vsim proj_files/part1/sample_input.txt part1_check.txt dis
 diff proj_files/part1/sample_output.txt part1_check.txt
 
-# Part 2
+# Part 2: full trace
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim
+
+# Part 2: selected cycles
 ./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim -T 0:40
-diff proj_files/part2/sample-out2.txt part2_check.txt
+
+# Part 2: summary only
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
 ```
 
 ## References

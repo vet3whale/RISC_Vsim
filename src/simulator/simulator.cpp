@@ -49,6 +49,7 @@ bool Simulator::loadProgram(const char* filename) {
             return false;
         }
 
+        if (address > 1000) { fclose(file); return false; }
         uint32_t word = 0;
         for (int i = 0; i < 32; ++i) {
             if (bits[i] != '0' && bits[i] != '1') {

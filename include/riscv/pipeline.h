@@ -35,18 +35,20 @@ struct PipelineSlot {
     Instruction instruction;
     bool valid = false;
     bool stall = false; // A stall bubble; an empty slot has both flags false.
+    uint32_t npc = 0;
+    uint32_t controlTarget = 0;
+    bool storeDataReady = false;
     int32_t a = 0;
     int32_t b = 0;
     int32_t aluResult = 0;
     int32_t loadedData = 0;
     uint32_t effectiveAddress = 0;
     bool resultReady = false;
-    bool aForwarded = false;
-    bool bForwarded = false;
 };
 
 struct Pipeline {
     Simulator& machine;
+    // slots show work completed in the reported cycle. cycle zero is empty.
     PipelineSlot stages[STAGE_COUNT];
     bool fetchStopped = false;
     bool finished = false;

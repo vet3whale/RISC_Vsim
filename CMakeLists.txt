@@ -21,3 +21,10 @@ target_include_directories(RISC-Vsim PRIVATE
 
 target_compile_features(RISC-Vsim PRIVATE cxx_std_14)
 set_target_properties(RISC-Vsim PROPERTIES CXX_EXTENSIONS OFF)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME submission_checks COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/check.py $<TARGET_FILE:RISC-Vsim>)
+endif()
