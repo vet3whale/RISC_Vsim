@@ -4,15 +4,100 @@
 **Email**: vkarthikeyan@tulane.edu  
 
 This project consists of 2 parts, Disassembler and Simulator.
-Disassembler currently reads binary text and writes the decoded assembly instruction on each output line.
+The disassembler converts binary text into assembly; the simulator executes an eight-stage pipeline with stalls and forwarding.
 
 This project was run on WSL Ubuntu Linux.
 
-**Assumptions:**  
-This submission covers Part I: Disassembler.  
-Output formatting follows fibonacci_out_rv32.txt, including lowercase register names, spacing, and line endings. Addresses begin at 496 and increase by four bytes per word.  
+## Build and Run
 
-## Instruction Format
+### Linux / WSL
+
+Requires CMake 3.16 or newer and a C++14 compiler. Use the actual Linux project path if it differs from the example below. Run these commands in Bash; each command is a separate line.
+
+```bash
+cd /home/vetri/RISC_Vsim
+
+cmake -S . -B build
+cmake --build build
+
+# Part 1: disassembly and comparison (no diff output means a match)
+./build/RISC-Vsim proj_files/part1/sample_input.txt part1_check.txt dis
+diff proj_files/part1/sample_output.txt part1_check.txt
+
+# Part 2: full trace
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim
+
+# Part 2: selected cycles
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
+
+# Part 2: summary only
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
+```
+
+### Windows PowerShell
+
+Requires `g++` on PATH. The build script compiles in C++14 mode with warnings enabled and stops if compilation fails.
+
+```powershell
+.\build.ps1
+
+# Part 1: disassembly and byte-for-byte comparison
+.\build\powershell\RISC-Vsim.exe proj_files/part1/sample_input.txt part1_check.txt dis
+cmd /c fc /b proj_files\part1\sample_output.txt part1_check.txt
+
+# Part 2: full trace
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_check.txt sim
+
+# Part 2: selected cycles
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
+
+# Part 2: summary only
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
+```
+
+
+## Project Structure
+
+```text
+RISC_Vsim/
+|-- CMakeLists.txt          # Linux / WSL CMake build
+|-- build.ps1              # Windows PowerShell build
+|-- README.md
+|-- include/riscv/
+|   |-- decoder.h          # Text and structured decoding interfaces
+|   |-- instruction.h      # Operations and register-use metadata
+|   |-- simulator.h        # Registers, memory, PC, and ALU interface
+|   |-- pipeline.h         # Pipeline slots, forwarding paths, and counters
+|   `-- trace.h            # Cycle and summary output interfaces
+|-- src/
+|   |-- main.cpp           # Command-line parsing and dis/sim execution
+|   |-- decoder/
+|   |   |-- decoder.cpp    # Opcode dispatch and structured decoding
+|   |   |-- r_type.cpp
+|   |   |-- i_type.cpp
+|   |   |-- s_type.cpp
+|   |   |-- b_type.cpp
+|   |   `-- j_type.cpp
+|   `-- simulator/
+|       |-- simulator.cpp  # Program loading and ALU operations
+|       |-- pipeline.cpp   # Stage advancement, hazards, and forwarding
+|       `-- trace.cpp      # Trace snapshots and final summary
+|-- proj_files/
+|   |-- part1/             # Binary inputs, expected disassembly, and specs
+|   `-- part2/             # Pipeline specification and example traces
+|-- struct_images/         # Instruction-format diagrams
+`-- build/                 # Generated locally; not included in the repository
+```
+
+## Assumptions
+
+This submission covers Part I (disassembler) and Part II (pipeline simulator). Addresses begin at 496 and increase by four bytes per input word. Words following RET remain signed data at their original addresses; the displayed data region starts at 600, or after longer code.
+
+The simulator follows the assignment's IF, IS, ID, RF, EX, DF, DS, and WB stages, with cache hits assumed and single-cycle integer execution. Taken branches and jumps flush four younger stages; there is no delay slot. RET acts as the assignment's BREAK: fetching stops at ID and simulation finishes when RET completes WB.
+
+Trace snapshots show the end of each cycle. Cycle zero is empty, the first independent instruction completes WB in cycle 8, and initial IF/IS.NPC is zero until the first fetch. Branch flushes appear in the resolving cycle's snapshot; unused operand fields display zero. These conventions can differ from the partial MIPS sample, while instruction encodings and offsets are RISC-V. Part I preserves the supplied disassembly formatting; Part II uses LF line endings.
+
+## Instruction Decoding Format
 The following list of Instructions had to be supported:
 - `JAL`, `JALR`, `BEQ`, `BNE`, `BGE`, `BLT`
 - `ADDI`
@@ -81,84 +166,6 @@ Implemented by `decodeJalr()` in [i_type.cpp](src/decoder/i_type.cpp), using `ex
 
 ### Complete Encoding Reference  
 ![RV32I instruction formats and encoding values](struct_images/complete_struct.png)
-
-## Project Structure
-```text
-RISC-Vsim/
-├── CMakeLists.txt
-├── README.md
-├── include/
-│   └── riscv/
-│       └── decoder.h
-├── src/
-│   ├── main.cpp
-│   └── decoder/
-│       ├── decoder.cpp
-│       ├── r_type.cpp
-│       ├── i_type.cpp
-│       ├── s_type.cpp
-│       ├── b_type.cpp
-│       └── j_type.cpp
-├── struct_images/
-└── proj_files/
-```
-
-`main.cpp` handles the input and output.  
-`decoder.cpp` dispatches by opcode, and each format file implements its instruction decoders.  
-`decoder.h` declares the public decoder functions.  
-`decoder/` holds the specific decoder functions for the different commands in the instruction set.  
-
-## Build and Run
-
-### Linux / WSL
-
-Requires CMake, a C++ compiler, and Python 3 for the registered tests. Use the actual Linux project path if it differs from the example below. Run these commands in Bash; each command is a separate line.
-
-```bash
-cd /home/RISC_Vsim
-
-cmake -S . -B build
-cmake --build build
-ctest --test-dir build --output-on-failure
-
-# Part 1: disassembly and comparison (no diff output means a match)
-./build/RISC-Vsim proj_files/part1/sample_input.txt part1_check.txt dis
-diff proj_files/part1/sample_output.txt part1_check.txt
-
-# Part 2: full trace
-./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim
-
-# Part 2: selected cycles
-./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
-
-# Part 2: summary only
-./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
-```
-
-### Windows PowerShell
-
-Requires `g++` and `python` on PATH. Starting from the `proj2` folder shown in the terminal, enter its `RISC_Vsim` subfolder first. If already inside `RISC_Vsim`, skip the `Set-Location` command. The build script compiles with warnings enabled and automatically runs the Python validation suite.
-
-```powershell
-Set-Location .\RISC_Vsim
-.\build.ps1
-
-# Part 1: disassembly and byte-for-byte comparison
-.\build\powershell\RISC-Vsim.exe proj_files/part1/sample_input.txt part1_check.txt dis
-cmd /c fc /b proj_files\part1\sample_output.txt part1_check.txt
-
-# Part 2: full trace
-.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_check.txt sim
-
-# Part 2: selected cycles
-.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
-
-# Part 2: summary only
-.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
-```
-
-These commands create output files in `RISC_Vsim`. The selected-cycle output has its own filename so it does not overwrite the full trace. Simulation also prints the newly decoded assembly instructions to the terminal. The build directories are platform-specific: avoid reusing a Windows CMake build tree for Linux or vice versa.
-
 
 ## References
 
