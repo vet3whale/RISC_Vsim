@@ -202,25 +202,3 @@ void Pipeline::step() {
     // RET ends the program after its WB cycle has completed.
     if (wb.valid && wb.instruction.op == Operation::RET) finished = machine.halted = true;
 }
-
-// original notes for the previous helper layout and timing are kept below.
-// these describe the old implementation, not the current latch schedule.
-// static if these functions are private, and another source file cannot define another of this functions
-// first tells the function which source operand it is checking, Rs1 or Rs2
-// we skip forwarding if the consumer either does not read OR the operand has already received a forwarded value
-// try to forward rs1 and rs2.
-// writesRD just checks if we wrote any result to slot.
-// Helpers are private to this file; pipeline.h needs no changes.
-// Newest producer first. Stores forward only their address operand here.
-// slot just dereferences to next[EX_STAGE]
-// next[DF_STAGE] is instruction that just completed EX
-// next[DS_STAGE] is instruction completing memory access
-// next[WB_STAGE] is instruction writing its result to a register this cycle
-// Preserve the original timing: apply control redirects on EX -> DF.
-// complete the pending fetch while RET moves into decode
-// here we are declaring old PipelineSlot + new PipelineSlot
-// snapshot before cycle updates
-// advance older stages first so their results are available for forwarding
-// next[DF_stage] contains instruction that just moved from EX to DF
-// checks if branch
-// no branch simply execute
