@@ -110,13 +110,18 @@ RISC-Vsim/
 
 ## Build and Run
 
+### Linux / WSL
+
+Requires CMake, a C++ compiler, and Python 3 for the registered tests. Use the actual Linux project path if it differs from the example below. Run these commands in Bash; each command is a separate line.
+
 ```bash
-cd /home/vetri/RISC_Vsim
+cd /home/RISC_Vsim
 
 cmake -S . -B build
 cmake --build build
+ctest --test-dir build --output-on-failure
 
-# Part 1
+# Part 1: disassembly and comparison (no diff output means a match)
 ./build/RISC-Vsim proj_files/part1/sample_input.txt part1_check.txt dis
 diff proj_files/part1/sample_output.txt part1_check.txt
 
@@ -124,11 +129,36 @@ diff proj_files/part1/sample_output.txt part1_check.txt
 ./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim
 
 # Part 2: selected cycles
-./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_check.txt sim -T 0:40
+./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
 
 # Part 2: summary only
 ./build/RISC-Vsim proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
 ```
+
+### Windows PowerShell
+
+Requires `g++` and `python` on PATH. Starting from the `proj2` folder shown in the terminal, enter its `RISC_Vsim` subfolder first. If already inside `RISC_Vsim`, skip the `Set-Location` command. The build script compiles with warnings enabled and automatically runs the Python validation suite.
+
+```powershell
+Set-Location .\RISC_Vsim
+.\build.ps1
+
+# Part 1: disassembly and byte-for-byte comparison
+.\build\powershell\RISC-Vsim.exe proj_files/part1/sample_input.txt part1_check.txt dis
+cmd /c fc /b proj_files\part1\sample_output.txt part1_check.txt
+
+# Part 2: full trace
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_check.txt sim
+
+# Part 2: selected cycles
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_selected.txt sim -T 0:40
+
+# Part 2: summary only
+.\build\powershell\RISC-Vsim.exe proj_files/part1/fibonacci_input.txt part2_summary.txt sim -T 0:0
+```
+
+These commands create output files in `RISC_Vsim`. The selected-cycle output has its own filename so it does not overwrite the full trace. Simulation also prints the newly decoded assembly instructions to the terminal. The build directories are platform-specific: avoid reusing a Windows CMake build tree for Linux or vice versa.
+
 
 ## References
 

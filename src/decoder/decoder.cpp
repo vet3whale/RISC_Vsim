@@ -144,5 +144,15 @@ bool decodeInstruction(uint32_t word, uint32_t address, Instruction& result) {
     }
 
     result = decoded;
+    // Show each instruction once during program loading, not on every trace render.
+    char assembly[128];
+    if (decoded.op == Operation::NOP) {
+        snprintf(assembly, sizeof(assembly), "NOP");
+    } else if (decoded.op == Operation::RET) {
+        snprintf(assembly, sizeof(assembly), "RET");
+    } else if (!decodeInstruction(word, assembly, sizeof(assembly))) {
+        return false;
+    }
+    printf("Decoded %u: %s\n", static_cast<unsigned int>(address), assembly);
     return true;
 }
